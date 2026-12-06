@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Моя погода - Уральск</title>
+<style>
+  body {
+    font-family: sans-serif;
+    display: flex; justify-content: center; align-items: flex-start;
+    padding: 20px;
+    min-height: 100vh; margin: 0;
+    overflow: hidden;
+    background: var(--tempColor, #00b4ff);
+    display: grid flex;
+    grid-template-columns: auto auto;
+    justify-content: flex-start;
+    gap: 10px;
+  }
+  .bg {
+    position: fixed;
+    top: -1000px; left: -1000px;
+    width: calc(100% + 2000px);
+    height: calc(100% + 2000px);
+    z-index: -1;
+    background-color: var(--tempColor, #ff9a00);
+    background: repeating-linear-gradient(
+    135deg,
+    var(--tempColor, #ff9a00) 0px,
+    var(--humColor, #0099ff) 300px,
+    var(--tempColor, #ff9a00) 600px
+    );
+    animation: slideDiagonal 6s linear infinite;
+    will-change: transform;
+  }
+  @keyframes slideDiagonal {
+    from { transform: translate(0, 0); }
+    to { transform: translate(424.26px, 424.26px); }
+  }
+  .card { 
+    background: white;
+    padding: 16px; 
+    border-radius: 20px; 
+    width: 280px; 
+    flex-shrink: 0; 
+    text-align: center; 
+    box-shadow: 0 5px 15px rgba(0,0,0,0.2); 
+    position: relative; 
+    margin-top: 20px;
+    height: 80vh;
+    display: flex;
+    flex-direction: column;
+  }
+  .big-emoji { 
+    font-size: 48px; 
+    line-height: 1; 
+  }
+  .temp { 
+    font-size: 32px; 
+    font-weight: bold; 
+    margin: 4px 0; 
+  }
+  .row { 
+    background: #f2f2f2; 
+    padding: 8px 10px; 
+    border-radius: 12px; 
+    margin-top: 8px; 
+    font-size: 17px; 
+    text-align: left;
+  }
+  /* Див с Сигрид в пустом месте карточки погоды */
+  .weather-mascot {
+    margin-top: auto;
+    display: flex;
+    justify-content: center;
+    padding-top: 10px;
+  }
+  .weather-mascot img {
+    width:150px;
+    height:150px;
+    border-radius: 50%;
+  }
+  .news { 
+    background: white;
+    padding: 16px; 
+    border-radius: 20px; 
+    width: 280px; 
+    height: fit-content; 
+    flex-shrink: 0; 
+    text-align: center; 
+    box-shadow: 0 5px 15px rgba(0,0,0,0.2); 
+    position: relative; 
+    margin-top: 20px;
+    height: 80vh;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: #2196f3 transparent;
+    }
+    .news::-webkit-scrollbar { width: 6px; }
+    .news::-webkit-scrollbar-track { background: transparent; }
+    .news::-webkit-scrollbar-thumb { background: #2196f3; border-radius: 10px; }
+    .news::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+    .news::-webkit-scrollbar-button:vertical:decrement,
+    .news::-webkit-scrollbar-button:vertical:increment { display: none; }
+    .weather-mascot {
+      margin-top: auto;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding-top: 10px;
+    }
+    .name {
+      margin-top: 10px;
+      font-size: larger;
+    }
+</style>
+</head>
+<body>
+
+<div class="bg" id="bgLayer"></div>
+
+<div class="card">
+  <div class="big-emoji" id="weatherEmoji">...</div>
+  <div class="temp" id="temp">...</div>
+  <div>Уральск</div>
+  <div class="row" id="humidityRow">Загружаю...</div>
+  <div class="row" id="windRow">Загружаю...</div>
+  <div class="weather-mascot">
+    <img src="ZZZ.png"></img>
+  <div class="name">Sigrid ZZZ</div>
+  </div>
+</div>
+
+<div class="news"><strong>новости за сегодня</strong></div>
+
+<script>
+  function getHumidityEmoji(h) {
+    if (h < 30) return "";
+    if (h < 60) return "💧";
+    if (h < 90) return "💧💧";
+    return "💧💧💧";
+  }
+  function getWindEmoji(w) {
+    if (w < 3) return "🌬️";
+    if (w < 7) return "🌬️🌬️";
+    return "🌬️🌬️🌬️";
+  }
+  function getWeatherEmoji(code) {
+    if (code === 0) return "☀️";
+    if (code === 1 || code === 2) return "🌤️";
+    if (code === 3) return "☁️";
+    if (code === 45 || code === 48) return "🌥️";
+    if (code >= 51 && code <= 67) return "🌧️";
+    if (code >= 71 && code <= 77) return "🌨️";
+    if (code >= 80 && code <= 82) return "🌧️";
+    if (code === 85 || code === 86) return "🌨️";
+    if (code >= 95) return "⛈️";
+    return "☁️";
+  }
+  function getTempColor(temp) {
+  const stops = [[-40, 240],[0, 185],[15, 125],[20, 110],[30, 55],[40, 30]];
+  let t = Math.max(-40, Math.min(40, temp));
+  for (let i = 0; i < stops.length - 1; i++) {
+    let [t1, h1] = stops[i];
+    let [t2, h2] = stops[i + 1];
+    if (t >= t1 && t <= t2) {
+      let p = (t - t1) / (t2 - t1);
+      let hue = h1 + (h2 - h1) * p;
+      return `hsl(${hue}, 85%, 55%)`;
+    }
+  }
+  return `hsl(30, 85%, 55%)`;
+}
+  function getHumidityColor(hum) {
+    let p = hum / 100;
+    return `rgb(${Math.round(220 - p*200)}, ${Math.round(230 - p*180)}, ${Math.round(240 - p*60)})`;
+  }
+
+  fetch(`https://api.open-meteo.com/v1/forecast?latitude=51.23&longitude=51.37&current=temperature_2m,wind_speed_10m,relative_humidity_2m,weather_code&timezone=auto`)
+    .then(res => res.json())
+    .then(data => {
+      let cur = data.current;
+      let temp = Math.round(cur.temperature_2m);
+      let hum = cur.relative_humidity_2m;
+      let wind = (cur.wind_speed_10m / 3.6).toFixed(1);
+      document.getElementById("temp").textContent = temp + "°c";
+      document.getElementById("weatherEmoji").textContent = getWeatherEmoji(cur.weather_code);
+      document.getElementById("humidityRow").textContent = "Влажность: " + hum + "% " + getHumidityEmoji(hum);
+      document.getElementById("windRow").textContent = "Ветер: " + wind + " м/с " + getWindEmoji(wind);
+      let tempColor = getTempColor(temp);
+      let humColor = getHumidityColor(hum);
+      document.body.style.setProperty("--tempColor", tempColor);
+      document.body.style.setProperty("--humColor", humColor);
+      let windNum = parseFloat(wind);
+      let speedMs = Math.max(0.05, windNum / 2);
+      let speedPx = speedMs * 37.8;
+      let duration = 600 / speedPx;
+      document.getElementById("bgLayer").style.animationDuration = duration + "s";
+    });
+
+const tengriUrl = "https://api.rss2json.com/v1/api.json?rss_url=" + encodeURIComponent("https://news.google.com/rss/search?q=site:tengrinews.kz&hl=ru&gl=KZ&ceid=KZ:ru");
+fetch(tengriUrl)
+  .then(res => res.json())
+  .then(data => {
+    const newsBox = document.querySelector('.news');
+    const items = data.items.slice(0, 6);
+    newsBox.innerHTML = "<h2>Новости Tengri</h2>" + items.map(n => `
+      <a href="${n.link}" target="_blank" style="text-decoration:none; color:black; display:block; margin-bottom:14px; text-align:left;">
+        <img src="${n.thumbnail}" style="width:100%; border-radius:12px;">
+        <b>${n.title}</b><br>
+        <span style="font-size:13px; color:#555;">${n.pubDate.slice(0,10)}</span>
+      </a>
+    `).join('');
+  })
+  .catch(err => {
+    document.querySelector('.news').innerHTML = "пагади братан ща принесут они делают видосик для тикетока";
+    console.log(err);
+  });
+</script>
+</body>
+</html>
